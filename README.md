@@ -17,7 +17,7 @@ Research code for an M.Tech dissertation study. Question: given any fixed fraud 
 
 ## Layout
 `src/` data, scorers, decision policies, metrics · `scripts/` pipeline stages (`run_all.py`) · `app/` FastAPI service and dashboard (`/dashboard/`) ·
-`tests/` 22 pytest tests (`docs/test_results.txt`) · `results/` every CSV/JSON · `models/` serving artifacts (joblib: only load files you trust) · `paper/` LaTeX + figure/table generator.
+`tests/` 22 pytest tests (10 need the locally built sample bank `models/samples.json`, which is not distributed: run `make export`) (`docs/test_results.txt`) · `results/` every CSV/JSON · `models/` serving artifacts (joblib: only load files you trust) · `paper/` LaTeX + figure/table generator.
 
 ## Reproduce
 ```bash

@@ -16,3 +16,4 @@ logs/
 data/batches/
 data/*.db
 .pytest_cache/
+models/samples.json

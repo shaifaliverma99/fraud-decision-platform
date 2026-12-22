@@ -1,7 +1,8 @@
 import io, json, pathlib, pytest, numpy as np, pandas as pd
 from fastapi.testclient import TestClient
 ART = pathlib.Path("models/model.joblib")
-pytestmark = pytest.mark.skipif(not ART.exists(), reason="serving artifacts not built (make export)")
+SAMPLES = pathlib.Path("models/samples.json")   # not committed (IEEE-CIS data licence); built by `make export`
+pytestmark = pytest.mark.skipif(not (ART.exists() and SAMPLES.exists()), reason="serving artifacts / sample bank not built (make export)")
 H = {"X-API-Key": "test-key"}
 
 @pytest.fixture(scope="module")

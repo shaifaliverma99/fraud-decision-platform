@@ -118,6 +118,7 @@ def create_app(settings=None, engine=None, db_url=None):
 
     @app.get("/samples", dependencies=[Depends(auth)])
     def samples(n: int = Query(10, ge=1, le=50)):
+        if not eng.samples: raise HTTPException(404, "no sample bank: models/samples.json is not distributed (data licence); run `make export` locally to build it")
         rng = np.random.default_rng(int(time.time()) % 10_000); idx = rng.choice(len(eng.samples), min(n, len(eng.samples)), replace=False)
         return [eng.samples[i] for i in idx]
 

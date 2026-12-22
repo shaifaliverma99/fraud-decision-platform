@@ -7,7 +7,7 @@ class Engine:
         d = pathlib.Path(models_dir)
         self.model = joblib.load(d / "model.joblib"); self.model.set_params(n_jobs=1); self.pre = joblib.load(d / "preprocessor.joblib"); self.pol = joblib.load(d / "policy_state.joblib")
         self.meta = json.load(open(d / "feature_meta.json")); self.card = json.load(open(d / "model_card.json"))
-        self.samples = json.load(open(d / "samples.json")); self.ref = np.load(d / "ref_scores.npy")
+        self.samples = json.load(open(d / "samples.json")) if (d / "samples.json").exists() else []; self.ref = np.load(d / "ref_scores.npy")
         self.features = self.meta["features"]; self.fset = set(self.features); self._expl = None
         self.version = self.card["artifact_sha256"]["model.joblib"][:12]
 

@@ -28,7 +28,7 @@ python paper/make_assets.py && make pdf
 ```
 Note: `run_all.py` stages were run individually while building; the all-in-one chain was only smoke-tested for the `data` and `audit` stages.
 
-## Serve
+## Serve (full deployment guide: README_APP.md)
 ```bash
 API_KEY=choose-a-key uvicorn app.main:app      # dashboard: http://localhost:8000/dashboard/
 docker compose up --build                      # needs .env (see .env.example); UNVERIFIED here

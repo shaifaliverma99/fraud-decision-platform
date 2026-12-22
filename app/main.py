@@ -1,11 +1,12 @@
-import io, time, uuid, json, pathlib, threading, collections
+import io, time, uuid, json, pathlib, threading, collections, logging
 import numpy as np, pandas as pd
 from fastapi import FastAPI, Depends, Header, HTTPException, Request, UploadFile, File, Query
 from fastapi.responses import JSONResponse, FileResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.exceptions import RequestValidationError
 from sqlalchemy import select, func
-from .config import get_settings
+from fastapi.middleware.cors import CORSMiddleware
+from .config import get_settings, normalize_db_url
 from .db import make_session_factory, Prediction, Label
 from .service import Engine
 from .schemas import PredictRequest, PredictResponse, LabelIn, SimulateIn
@@ -16,7 +17,8 @@ TABLES = {"baselines": "baselines_ieee.csv", "calibration": "calibration_ieee.cs
           "leakage": "leakage_inflation_ulb.csv", "baselines_ulb": "baselines_ulb_dedup_nt.csv", "headline_ulb": "decision_headline_ulb_dedup_nt.csv"}
 
 def create_app(settings=None, engine=None, db_url=None):
-    s = settings or get_settings(); eng = engine or Engine(s.models_dir); Session = make_session_factory(db_url or s.database_url)
+    s = settings or get_settings(); eng = engine or Engine(s.models_dir); Session = make_session_factory(normalize_db_url(db_url or s.database_url))
+    logging.basicConfig(level=getattr(logging, s.log_level.upper(), logging.INFO), format="%(asctime)s %(levelname)s %(name)s %(message)s"); log = logging.getLogger("fraud-api"); datadir = pathlib.Path(s.data_dir)
     app = FastAPI(title="Delay-aware fraud decision API", version="1.0.0")
     res = pathlib.Path(s.results_dir); buckets = collections.defaultdict(collections.deque); lock = threading.Lock(); lat = []; t_start = time.time()
 
@@ -24,6 +26,16 @@ def create_app(settings=None, engine=None, db_url=None):
         import hmac
         if not x_api_key or not hmac.compare_digest(x_api_key, s.api_key): raise HTTPException(401, "invalid or missing X-API-Key")
         return x_api_key
+
+    def read_auth(x_api_key: str | None = Header(None)):
+        """GET routes: open in DEMO_MODE, otherwise same as auth."""
+        return None if s.demo_mode else auth(x_api_key)
+
+    def ready():
+        if not all(eng.integrity.values()): raise HTTPException(503, f"artifacts failed integrity check: {eng.integrity}")
+
+    if s.cors_origins.strip():
+        app.add_middleware(CORSMiddleware, allow_origins=[o.strip() for o in s.cors_origins.split(",") if o.strip()], allow_methods=["GET", "POST"], allow_headers=["X-API-Key", "Content-Type"])
 
     @app.middleware("http")
     async def limiter(request: Request, call_next):
@@ -39,15 +51,24 @@ def create_app(settings=None, engine=None, db_url=None):
     @app.exception_handler(RequestValidationError)
     async def _val(request, exc): return JSONResponse({"detail": "validation error", "errors": [{"loc": e["loc"], "msg": e["msg"]} for e in exc.errors()]}, 422)
     @app.exception_handler(Exception)
-    async def _any(request, exc): return JSONResponse({"detail": "internal error", "type": type(exc).__name__}, 500)
+    async def _any(request, exc):
+        log.exception("unhandled error on %s %s", request.method, request.url.path)     # details go to the log, not the client
+        return JSONResponse({"detail": "internal error", "type": type(exc).__name__}, 500)
 
     def _score(rows: list[dict], amounts, with_explain=False):
         X = eng.vectorize(pd.DataFrame(rows)); raw = eng.raw_scores(X); p, unc, band, ca, cb = eng.decide(raw, amounts); return X, raw, p, unc, band, ca, cb
 
     @app.get("/health")
-    def health(): return {"status": "ok", "model_version": eng.version, "uptime_s": round(time.time() - t_start, 1)}
+    def health():
+        """Liveness + readiness: artifacts match the model card and the database answers."""
+        checks = dict(eng.integrity)
+        try:
+            with Session() as db: db.execute(select(1)); checks["database"] = True
+        except Exception: checks["database"] = False
+        ok = all(checks.values())
+        return JSONResponse({"status": "ok" if ok else "unavailable", "checks": checks, "model_version": eng.version, "uptime_s": round(time.time() - t_start, 1), "demo_mode": s.demo_mode}, 200 if ok else 503)
 
-    @app.post("/predict", response_model=PredictResponse, dependencies=[Depends(auth)])
+    @app.post("/predict", response_model=PredictResponse, dependencies=[Depends(auth), Depends(ready)])
     def predict(req: PredictRequest):
         t0 = time.perf_counter(); bad = eng.unknown(req.features)
         if bad: raise HTTPException(422, f"unknown features: {bad[:10]}")
@@ -61,7 +82,7 @@ def create_app(settings=None, engine=None, db_url=None):
         return PredictResponse(transaction_id=tid, raw_score=float(raw[0]), risk=float(p[0]), decision=str(band[0]), uncertain=bool(unc[0]), expected_cost_approve=float(ca[0]), expected_cost_block=float(cb[0]),
                                review_cost=eng.pol["review_cost"], explanation=expl, model_version=eng.version, latency_ms=ms)
 
-    @app.post("/predict/batch", dependencies=[Depends(auth)])
+    @app.post("/predict/batch", dependencies=[Depends(auth), Depends(ready)])
     async def batch(file: UploadFile = File(...)):
         data = await file.read()
         if len(data) > s.max_upload_mb * 2**20: raise HTTPException(413, "file too large")
@@ -77,7 +98,7 @@ def create_app(settings=None, engine=None, db_url=None):
         X = eng.vectorize(df); raw = eng.raw_scores(X); p, unc, band, ca, cb = eng.decide(raw, amounts); bid = uuid.uuid4().hex[:12]
         out = pd.DataFrame({"TransactionID": ids.to_numpy(), "amount": amounts, "raw_score": raw, "risk": p, "decision": band, "uncertain": unc})
         if y is not None: out["isFraud"] = y.to_numpy()
-        pathlib.Path("data/batches").mkdir(parents=True, exist_ok=True); out.to_csv(f"data/batches/{bid}.csv", index=False)
+        (datadir / "batches").mkdir(parents=True, exist_ok=True); out.to_csv(datadir / "batches" / f"{bid}.csv", index=False)
         with Session() as db:
             now = time.time(); db.add_all([Prediction(transaction_id=f"{bid}:{i}", created=now, amount=float(a), raw_score=float(r), risk=float(q), decision=str(b), uncertain=bool(u), batch_id=bid) for i, (a, r, q, b, u) in enumerate(zip(amounts, raw, p, band, unc))]); db.commit()
         summ = {"rows": len(out), "bands": out.decision.value_counts().to_dict(), "uncertain": int(unc.sum()), "mean_risk": float(p.mean())}
@@ -87,10 +108,10 @@ def create_app(settings=None, engine=None, db_url=None):
         flagged = out[out.decision != "AUTO_APPROVE"].sort_values("risk", ascending=False).head(100)
         return {"batch_id": bid, "summary": summ, "flagged": json.loads(flagged.to_json(orient="records")), "download": f"/predict/batch/{bid}/download"}
 
-    @app.get("/predict/batch/{bid}/download", dependencies=[Depends(auth)])
+    @app.get("/predict/batch/{bid}/download", dependencies=[Depends(read_auth)])
     def download(bid: str):
         if not bid.isalnum(): raise HTTPException(400, "bad id")
-        f = pathlib.Path(f"data/batches/{bid}.csv")
+        f = datadir / "batches" / f"{bid}.csv"
         if not f.exists(): raise HTTPException(404, "unknown batch")
         return FileResponse(f, media_type="text/csv", filename=f"scored_{bid}.csv")
 
@@ -116,13 +137,13 @@ def create_app(settings=None, engine=None, db_url=None):
     def _joined(db):
         now = time.time(); rows = db.execute(select(Prediction, Label).join(Label, Label.transaction_id == Prediction.transaction_id, isouter=True)).all(); return now, rows
 
-    @app.get("/samples", dependencies=[Depends(auth)])
+    @app.get("/samples", dependencies=[Depends(read_auth)])
     def samples(n: int = Query(10, ge=1, le=50)):
-        if not eng.samples: raise HTTPException(404, "no sample bank: models/samples.json is not distributed (data licence); run `make export` locally to build it")
+        if not eng.samples: return []     # sample bank is not distributed (data licence); the dashboard falls back to manual entry
         rng = np.random.default_rng(int(time.time()) % 10_000); idx = rng.choice(len(eng.samples), min(n, len(eng.samples)), replace=False)
         return [eng.samples[i] for i in idx]
 
-    @app.get("/metrics", dependencies=[Depends(auth)])
+    @app.get("/metrics", dependencies=[Depends(read_auth)])
     def metrics():
         with Session() as db:
             now, rows = _joined(db); n = len(rows); bands = collections.Counter(p.decision for p, _ in rows)
@@ -132,11 +153,11 @@ def create_app(settings=None, engine=None, db_url=None):
                 cost = np.where(b == "AUTO_APPROVE", y * a, np.where(b == "AUTO_BLOCK", (1 - y) * eng.pol["fp_frac"] * a, eng.pol["review_cost"])); sav = float((y * a).sum() - cost.sum())
         lt = np.array(lat) if lat else np.array([0.0]); head = None
         f = res / "decision_headline_ieee.csv"
-        return {"live": dict(predictions=n, bands=dict(bands), review_queue_utilization=(bands.get("MANUAL_REVIEW", 0) / max(1, eng.pol["K"] * n)) if n else 0.0, labelled_matured=len(mat),
+        return {"live": dict(predictions=n, bands=dict(bands), review_queue_utilization=(bands.get("MANUAL_REVIEW", 0) / (eng.pol["K"] * n)) if n >= 50 else None, labelled_matured=len(mat),
                              realised_net_savings_on_matured=sav, latency_ms_p50=float(np.percentile(lt, 50)), latency_ms_p95=float(np.percentile(lt, 95))),
                 "policy": {k: eng.pol[k] for k in ("fp_frac", "review_cost", "K", "delay_days", "p_cap")}, "model_version": eng.version}
 
-    @app.get("/monitoring/drift", dependencies=[Depends(auth)])
+    @app.get("/monitoring/drift", dependencies=[Depends(read_auth)])
     def drift():
         off = pd.read_csv(res / "drift_ieee.csv").to_dict("records") if (res / "drift_ieee.csv").exists() else []
         with Session() as db: sc = np.array(db.scalars(select(Prediction.raw_score).order_by(Prediction.id.desc()).limit(5000)).all())
@@ -144,7 +165,7 @@ def create_app(settings=None, engine=None, db_url=None):
         status = "INSUFFICIENT_DATA" if live is None else ("ALERT" if live > 0.25 else "WATCH" if live > 0.1 else "OK")
         return {"live_score_psi": live, "status": status, "n_live": int(len(sc)), "thresholds": {"watch": 0.1, "alert": 0.25}, "offline_windows": off}
 
-    @app.get("/monitoring/delay", dependencies=[Depends(auth)])
+    @app.get("/monitoring/delay", dependencies=[Depends(read_auth)])
     def delay():
         with Session() as db:
             now, rows = _joined(db); lab = [(p, l) for p, l in rows if l is not None]; mat = [x for x in lab if x[1].arrival <= now]
@@ -157,10 +178,10 @@ def create_app(settings=None, engine=None, db_url=None):
     @app.get("/model-card")
     def model_card(): return eng.card
 
-    @app.get("/results/curves", dependencies=[Depends(auth)])
+    @app.get("/results/curves", dependencies=[Depends(read_auth)])
     def curves(): return json.load(open(res / "curves_ieee.json"))
 
-    @app.get("/results/{name}", dependencies=[Depends(auth)])
+    @app.get("/results/{name}", dependencies=[Depends(read_auth)])
     def table(name: str, limit: int = Query(2000, le=5000)):
         if name not in TABLES: raise HTTPException(404, f"unknown table; choose from {sorted(TABLES)}")
         f = res / TABLES[name]
@@ -172,5 +193,4 @@ def create_app(settings=None, engine=None, db_url=None):
     static = pathlib.Path(__file__).parent / "static"; app.mount("/dashboard", StaticFiles(directory=static, html=True), name="dashboard")
     return app
 
-try: app = create_app()
-except FileNotFoundError: app = None     # artifacts not built yet (run `make export`)
+app = create_app()      # fails fast with a clear error if serving artifacts are missing (run `make export`)

@@ -13,3 +13,5 @@ input,button{font:inherit}input{padding:5px 7px;border:1px solid var(--bd);borde
 .band{font-size:26px;font-weight:700;padding:10px 0}.AUTO_APPROVE{color:var(--ok)}.MANUAL_REVIEW{color:var(--warn)}.AUTO_BLOCK{color:var(--bad)}
 .tablewrap{overflow:auto;max-height:360px}table{border-collapse:collapse;width:100%;font-size:12px}th,td{padding:4px 8px;border-bottom:1px solid var(--bd);text-align:right;white-space:nowrap}th:first-child,td:first-child{text-align:left}
 .ctl{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:6px 0}canvas{max-height:300px}
+
+@media(max-width:600px){header{padding:10px 12px}.key{width:100%}.key input{width:60%}main{padding:0 10px 30px}nav{padding:8px 10px}.band{font-size:20px}.grid{grid-template-columns:repeat(2,1fr)}.row{grid-template-columns:1fr}}

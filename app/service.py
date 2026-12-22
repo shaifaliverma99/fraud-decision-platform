@@ -10,6 +10,14 @@ class Engine:
         self.samples = json.load(open(d / "samples.json")) if (d / "samples.json").exists() else []; self.ref = np.load(d / "ref_scores.npy")
         self.features = self.meta["features"]; self.fset = set(self.features); self._expl = None
         self.version = self.card["artifact_sha256"]["model.joblib"][:12]
+        self.integrity = self._check_integrity(d)
+
+    def _check_integrity(self, d):
+        """Artifacts on disk must match the hashes recorded in the model card (guards partial/mixed deployments)."""
+        import hashlib
+        out = {f: hashlib.sha256(open(d / f, "rb").read()).hexdigest() == h for f, h in self.card["artifact_sha256"].items()}
+        out["features_consistent"] = list(self.pre.num + self.pre.cat) == self.features and hasattr(self.pol["iso"], "predict")
+        return out
 
     def unknown(self, keys): return sorted(set(keys) - self.fset)
 
@@ -31,12 +39,15 @@ class Engine:
         return p, unc, band, c_app, c_blk
 
     def explain(self, X, top=8):
-        import shap
-        if self._expl is None: self._expl = shap.TreeExplainer(self.model)
-        import warnings
-        with warnings.catch_warnings():     # shap notes that LightGBM output is now a list; handled on the next line
-            warnings.filterwarnings("ignore", message="LightGBM binary classifier")
-            sv = self._expl.shap_values(X)
-        sv = sv[1] if isinstance(sv, list) else sv
-        sv = np.asarray(sv)[0]; o = np.argsort(-np.abs(sv))[:top]
+        """Local attributions in log-odds. LightGBM's built-in TreeSHAP (pred_contrib) needs no extra dependency;
+        other model types fall back to the `shap` package if installed."""
+        if hasattr(self.model, "booster_"):
+            sv = np.asarray(self.model.booster_.predict(X, pred_contrib=True))[0][:-1]       # last column = expected value
+        else:
+            import shap, warnings
+            if self._expl is None: self._expl = shap.TreeExplainer(self.model)
+            with warnings.catch_warnings():
+                warnings.simplefilter("ignore"); sv = self._expl.shap_values(X)
+            sv = np.asarray(sv[1] if isinstance(sv, list) else sv)[0]
+        o = np.argsort(-np.abs(sv))[:top]
         return [dict(feature=self.features[i], value=float(X[0, i]), contribution=float(sv[i])) for i in o]

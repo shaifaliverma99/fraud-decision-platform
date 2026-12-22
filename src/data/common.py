@@ -33,7 +33,9 @@ class TrainOnlyPreprocessor:
     def fit(self, df):
         self.cat = [c for c in df.columns if not pd.api.types.is_numeric_dtype(df[c]) and not pd.api.types.is_bool_dtype(df[c])]
         self.num = [c for c in df.columns if c not in self.cat]
-        self.med = df[self.num].median()
+        m = df[self.num].median()
+        # object-dtype index: pandas 3's default string dtype is pyarrow-backed and would make the pickle require pyarrow at serve time
+        self.med = pd.Series(m.to_numpy(), index=pd.Index(list(m.index), dtype=object))
         self.maps = {c: {v: i for i, v in enumerate(sorted(df[c].dropna().unique()))} for c in self.cat}
         return self
     def transform(self, df):

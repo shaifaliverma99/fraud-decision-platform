@@ -1,0 +1,8 @@
+{
+  "single_noexplain_p50_ms": 83.26152397785336,
+  "single_noexplain_p95_ms": 134.280449047219,
+  "single_shap_p50_ms": 93.19799509830773,
+  "single_shap_p95_ms": 153.13031787518412,
+  "batch_rows": 5000,
+  "batch_rows_per_s": 8005.349443742558
+}

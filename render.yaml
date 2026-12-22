@@ -1,0 +1,14 @@
+services:
+  - type: web
+    name: fraud-decision-api
+    runtime: docker
+    plan: starter
+    healthCheckPath: /health
+    envVars:
+      - {key: APP_ENV, value: production}
+      - {key: API_KEY, generateValue: true}
+      - {key: DATABASE_URL, fromDatabase: {name: fraud-db, property: connectionString}}
+      - {key: RATE_LIMIT_PER_MIN, value: "120"}
+databases:
+  - name: fraud-db
+    plan: starter

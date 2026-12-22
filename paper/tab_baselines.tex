@@ -1,0 +1,23 @@
+\begin{tabular}{llrrrrr}
+\toprule Dataset & Scorer & AUPRC & (sd) & AUROC & Rec@1\%FPR & seeds \\ \midrule
+IEEE-CIS & lgbm & 0.508 & 0.003 & 0.892 & 0.418 & 3 \\
+IEEE-CIS & xgb & 0.505 & 0.001 & 0.892 & 0.421 & 3 \\
+IEEE-CIS & lgbm\_weighted & 0.488 & 0.003 & 0.881 & 0.408 & 3 \\
+IEEE-CIS & catboost & 0.460 & 0.007 & 0.875 & 0.384 & 3 \\
+IEEE-CIS & rf & 0.428 & 0.005 & 0.872 & 0.308 & 3 \\
+IEEE-CIS & mlp & 0.400 & 0.013 & 0.822 & 0.344 & 3 \\
+IEEE-CIS & lr & 0.322 & -- & 0.832 & 0.297 & 1 \\
+IEEE-CIS & lr\_smote & 0.307 & 0.001 & 0.834 & 0.284 & 3 \\
+IEEE-CIS & lr\_balanced & 0.307 & -- & 0.838 & 0.281 & 1 \\
+\midrule
+ULB (dedup) & mlp & 0.817 & 0.002 & 0.966 & 0.865 & 3 \\
+ULB (dedup) & lgbm & 0.799 & 0.003 & 0.980 & 0.874 & 3 \\
+ULB (dedup) & catboost & 0.798 & 0.005 & 0.971 & 0.856 & 3 \\
+ULB (dedup) & xgb & 0.796 & 0.008 & 0.980 & 0.869 & 3 \\
+ULB (dedup) & rf & 0.794 & 0.002 & 0.945 & 0.874 & 3 \\
+ULB (dedup) & lr\_balanced & 0.777 & -- & 0.983 & 0.865 & 1 \\
+ULB (dedup) & lr\_smote & 0.767 & 0.001 & 0.981 & 0.865 & 3 \\
+ULB (dedup) & lgbm\_weighted & 0.758 & 0.016 & 0.903 & 0.793 & 3 \\
+ULB (dedup) & lr & 0.663 & -- & 0.959 & 0.838 & 1 \\
+\bottomrule
+\end{tabular}

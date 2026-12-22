@@ -1,0 +1,37 @@
+{
+  "model": "lgbm",
+  "dataset": "IEEE-CIS (OpenML 46858 mirror)",
+  "trained_on": "first 60% by TransactionDT",
+  "n_train": 354324,
+  "n_val": 118108,
+  "n_test": 118108,
+  "test_ap": 0.5110239698784905,
+  "test_auroc": 0.892518855868104,
+  "test_recall_at_1pct_fpr": 0.421505905511811,
+  "hyperparameters": "fixed defaults, no tuning (see src/models/scorers.py)",
+  "decision_policy": {
+    "name": "P4 delay-aware cost/capacity-calibrated",
+    "fp_frac": 0.05,
+    "review_cost": 2.0,
+    "capacity_K": 0.02,
+    "label_delay_days": 14,
+    "calibrator": "isotonic on matured labels",
+    "conformal_alpha": 0.1,
+    "matured_pool": 198963,
+    "matured_frauds": 7215
+  },
+  "intended_use": "research/education demonstration; NOT validated for production decisions",
+  "limitations": [
+    "public anonymised benchmark data (OpenML mirror of the Kaggle IEEE-CIS train set), not the deployer's own transactions",
+    "no BAF/fairness evaluation executed",
+    "costs are assumed, not observed",
+    "delay simulated"
+  ],
+  "artifact_sha256": {
+    "model.joblib": "5167fc1c5afa6bc3ae7184601c4e7f3ff786cdd47d21b61a0c0d9cd528f6b8b1",
+    "preprocessor.joblib": "0d8f0627c946f244ddbe16689f13c8fbac111e748dd5f613839f47735a8517db",
+    "policy_state.joblib": "8e82bd258016a4ef5e2287c2dd734795ce19c37506a9eb6a1686a07aac66b50a"
+  },
+  "generated": "2026-12-22T18:35:10+00:00",
+  "seed": 20260101
+}

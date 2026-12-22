@@ -1,0 +1,52 @@
+{
+  "raw_test_rows": 56962,
+  "test_rows_with_train_twin": 648,
+  "frauds_with_train_twin": 0,
+  "frauds_total_test": 75,
+  "rows_dropped_ignore_time_dedup": 9144,
+  "fraud_dropped_ignore_time_dedup": 19,
+  "split_comparison": {
+    "original_60_10_30": {
+      "train": {
+        "n": 170888,
+        "fraud": 360
+      },
+      "val": {
+        "n": 28480,
+        "fraud": 24
+      },
+      "test": {
+        "n": 85439,
+        "fraud": 108
+      }
+    },
+    "adopted_60_20_20": {
+      "train": {
+        "n": 170888,
+        "fraud": 360
+      },
+      "val": {
+        "n": 56957,
+        "fraud": 57
+      },
+      "test": {
+        "n": 56962,
+        "fraud": 75
+      }
+    },
+    "adopted_60_20_20_dedup_nt": {
+      "train": {
+        "n": 165398,
+        "fraud": 342
+      },
+      "val": {
+        "n": 55134,
+        "fraud": 57
+      },
+      "test": {
+        "n": 55131,
+        "fraud": 74
+      }
+    }
+  }
+}

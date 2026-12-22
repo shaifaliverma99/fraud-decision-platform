@@ -1,0 +1,21 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Fraud decision control dashboard</title><link rel="stylesheet" href="style.css"></head><body>
+<header><h1>Delay-aware fraud decision control</h1>
+<div class="key"><label>API key <input id="apikey" type="password" placeholder="X-API-Key" autocomplete="off"></label><button id="savekey">Connect</button><span id="conn" class="pill">not connected</span></div></header>
+<nav id="tabs"><button data-view="overview" class="on">Overview</button><button data-view="sandbox">Live sandbox</button><button data-view="bulk">Bulk CSV</button><button data-view="models">Model performance</button><button data-view="monitor">Drift &amp; label delay</button></nav>
+<main>
+<section id="overview" class="view on"><div id="kpis" class="grid"></div><div class="row"><div class="card"><h3>Net savings vs label delay (offline, IEEE-CIS test)</h3><canvas id="c_sav"></canvas></div><div class="card"><h3>Decision bands (live log)</h3><canvas id="c_bands"></canvas></div></div><p class="note" id="ov_note"></p></section>
+<section id="sandbox" class="view"><div class="card"><h3>Score one transaction</h3><div class="ctl"><button id="load_sample">Load random test transaction</button><span id="truth" class="note"></span></div>
+<div id="form" class="form"></div><button id="score" class="primary">Score</button></div>
+<div class="row"><div class="card" id="result"><h3>Decision</h3><div id="band" class="band">&mdash;</div><div id="rdetail" class="note"></div></div><div class="card"><h3>Local feature contributions (SHAP, log-odds)</h3><canvas id="c_shap"></canvas></div></div></section>
+<section id="bulk" class="view"><div class="card"><h3>Bulk CSV analysis</h3><p class="note">CSV columns = model feature names (must include TransactionAmt). Optional: TransactionID, isFraud (enables AUPRC / savings).</p><input type="file" id="csv" accept=".csv"><button id="upload" class="primary">Analyse</button><div id="bulksum" class="note"></div><a id="dl" style="display:none">Download scored CSV</a></div>
+<div class="card"><h3>Flagged transactions (top 100 by risk)</h3><div class="tablewrap"><table id="flagged"></table></div></div></section>
+<section id="models" class="view"><div class="row"><div class="card"><h3>ROC (test)</h3><canvas id="c_roc"></canvas></div><div class="card"><h3>Precision&ndash;recall (test)</h3><canvas id="c_pr"></canvas></div></div>
+<div class="row"><div class="card"><h3>Reliability: raw vs Platt vs isotonic</h3><canvas id="c_rel"></canvas></div><div class="card"><h3>P4 confusion (decision band x truth)</h3><table id="conf"></table></div></div>
+<div class="card"><h3>Baselines (test; mean over seeds)</h3><div class="tablewrap"><table id="base"></table></div></div>
+<div class="card"><h3>Paired policy comparisons (net savings difference, 95% CI)</h3><div class="tablewrap"><table id="head"></table></div></div>
+<div class="card"><h3>Cost sensitivity: P4 minus P2T net savings</h3><canvas id="c_cost"></canvas></div></section>
+<section id="monitor" class="view"><div id="mkpis" class="grid"></div><div class="row"><div class="card"><h3>PSI vs AUPRC per window (offline)</h3><canvas id="c_psi"></canvas></div><div class="card"><h3>Label delay state</h3><div id="delaybox" class="note"></div><div class="ctl"><label>Delay (h) <input id="simdelay" type="number" value="0" min="0" step="1"></label><button id="simulate">Simulate label arrival</button></div></div></div>
+<div class="card"><h3>Evasion stress test (random perturbation of fraud rows)</h3><canvas id="c_ev"></canvas></div>
+<div class="card"><h3>Subgroup fairness</h3><p class="note">Not available: the BAF suite (protected attributes) could not be downloaded in this build (no Kaggle credentials). No fairness numbers are shown rather than substitute ones. Run <code>make run-baf</code> once the files are in <code>data/raw/baf/</code>.</p></div></section>
+</main><script src="vendor/chart.umd.min.js"></script><script src="app.js"></script></body></html>

@@ -1,0 +1,6 @@
+data/
+.venv/
+logs/
+paper/
+results/scores/
+**/__pycache__

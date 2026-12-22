@@ -1,0 +1,24 @@
+# Direct dependencies (no versions invented here; `make lock` resolves and pins them into requirements.lock)
+numpy
+pandas
+pyarrow
+scipy
+scikit-learn
+imbalanced-learn
+lightgbm
+xgboost
+catboost
+torch
+shap
+matplotlib
+pyyaml
+fastapi
+uvicorn
+pydantic
+sqlalchemy
+slowapi
+python-multipart
+pytest
+httpx
+kaggle
+httpx2

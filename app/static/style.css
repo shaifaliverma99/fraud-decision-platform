@@ -1,0 +1,15 @@
+:root{--bg:#f6f7f9;--fg:#1c2530;--card:#fff;--mut:#667085;--ac:#2a6fdb;--ok:#1f8f5f;--warn:#c98a00;--bad:#c0392b;--bd:#e3e6ea}
+@media(prefers-color-scheme:dark){:root{--bg:#12161b;--fg:#e6e9ee;--card:#1b2129;--mut:#9aa4b2;--bd:#2a323c}}
+*{box-sizing:border-box}body{margin:0;font:14px/1.45 system-ui,sans-serif;background:var(--bg);color:var(--fg)}
+header{display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between;align-items:center;padding:12px 20px;border-bottom:1px solid var(--bd);background:var(--card)}
+h1{font-size:18px;margin:0}h3{margin:0 0 8px;font-size:14px}nav{display:flex;gap:4px;padding:8px 20px;flex-wrap:wrap}
+nav button{background:none;border:1px solid transparent;padding:6px 12px;border-radius:6px;color:var(--fg);cursor:pointer}nav button.on{background:var(--ac);color:#fff}
+main{padding:0 20px 40px}.view{display:none}.view.on{display:block}.row{display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:14px;margin-top:14px}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:8px;padding:14px;margin-top:14px;min-width:0}.row .card{margin-top:0}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin-top:14px}.kpi{background:var(--card);border:1px solid var(--bd);border-radius:8px;padding:12px}
+.kpi b{display:block;font-size:22px}.kpi span{color:var(--mut);font-size:12px}.note{color:var(--mut);font-size:12px}.pill{padding:2px 8px;border-radius:10px;background:var(--bd);font-size:12px}.pill.ok{background:var(--ok);color:#fff}.pill.bad{background:var(--bad);color:#fff}
+.form{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:8px;margin:10px 0}.form label{display:flex;flex-direction:column;font-size:12px;color:var(--mut)}
+input,button{font:inherit}input{padding:5px 7px;border:1px solid var(--bd);border-radius:6px;background:var(--bg);color:var(--fg)}button{padding:6px 12px;border-radius:6px;border:1px solid var(--bd);background:var(--card);color:var(--fg);cursor:pointer}button.primary{background:var(--ac);color:#fff;border-color:var(--ac)}
+.band{font-size:26px;font-weight:700;padding:10px 0}.AUTO_APPROVE{color:var(--ok)}.MANUAL_REVIEW{color:var(--warn)}.AUTO_BLOCK{color:var(--bad)}
+.tablewrap{overflow:auto;max-height:360px}table{border-collapse:collapse;width:100%;font-size:12px}th,td{padding:4px 8px;border-bottom:1px solid var(--bd);text-align:right;white-space:nowrap}th:first-child,td:first-child{text-align:left}
+.ctl{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:6px 0}canvas{max-height:300px}

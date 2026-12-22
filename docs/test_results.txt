@@ -1,0 +1,33 @@
+================================================================================= test session starts =================================================================================
+platform linux -- Python 3.12.3, pytest-9.2.0, pluggy-1.7.0 -- /workspace/fraud-decision-platform/.venv/bin/python
+cachedir: .pytest_cache
+rootdir: /workspace/fraud-decision-platform
+configfile: pytest.ini
+testpaths: tests
+plugins: anyio-4.16.0
+collecting ... collected 22 items
+
+tests/test_api.py::test_health_open PASSED                                                                                                                                      [  4%]
+tests/test_api.py::test_auth_required PASSED                                                                                                                                    [  9%]
+tests/test_api.py::test_schema_validation PASSED                                                                                                                                [ 13%]
+tests/test_api.py::test_predict_contract_and_determinism PASSED                                                                                                                 [ 18%]
+tests/test_api.py::test_batch_roundtrip PASSED                                                                                                                                  [ 22%]
+tests/test_api.py::test_labels_delay_and_monitoring PASSED                                                                                                                      [ 27%]
+tests/test_api.py::test_model_card_consistent_with_results PASSED                                                                                                               [ 31%]
+tests/test_api.py::test_dashboard_smoke PASSED                                                                                                                                  [ 36%]
+tests/test_api.py::test_rate_limit PASSED                                                                                                                                       [ 40%]
+tests/test_api.py::test_production_requires_real_key PASSED                                                                                                                     [ 45%]
+tests/test_data.py::test_temporal_split_is_out_of_time_and_ties_do_not_straddle PASSED                                                                                          [ 50%]
+tests/test_data.py::test_leakage_assertion_fires PASSED                                                                                                                         [ 54%]
+tests/test_data.py::test_preprocessor_uses_train_statistics_only PASSED                                                                                                         [ 59%]
+tests/test_data.py::test_baf_month_split_disjoint_and_ordered PASSED                                                                                                            [ 63%]
+tests/test_data.py::test_ulb_ignore_time_dedup PASSED                                                                                                                           [ 68%]
+tests/test_data.py::test_baf_loader_on_schema_fixture PASSED                                                                                                                    [ 72%]
+tests/test_leakage_and_artifacts.py::test_decision_policies_use_only_matured_labels PASSED                                                                                      [ 77%]
+tests/test_leakage_and_artifacts.py::test_two_threshold_respects_capacity PASSED                                                                                                [ 81%]
+tests/test_leakage_and_artifacts.py::test_conformal_set_logic PASSED                                                                                                            [ 86%]
+tests/test_leakage_and_artifacts.py::test_audit_artifacts_consistent PASSED                                                                                                     [ 90%]
+tests/test_leakage_and_artifacts.py::test_ieee_scores_match_split_sizes_and_no_time_overlap PASSED                                                                              [ 95%]
+tests/test_leakage_and_artifacts.py::test_label_shuffle_sanity_on_scores PASSED                                                                                                 [100%]
+
+================================================================================= 22 passed in 5.11s ==================================================================================

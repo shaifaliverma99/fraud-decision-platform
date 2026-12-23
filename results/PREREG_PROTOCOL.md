@@ -72,3 +72,12 @@ Fixed `min_child_weight=1`, `reg_lambda=5` for ALL LightGBM variants on ALL data
 No other hyperparameter tuning was performed; all scorers use fixed defaults (a limitation).
 
 **A7 - ablation reading.** P4 variants (no calibration, no gate, static calibration, naive pending-as-legit, delay-oracle) are reported with the main grid. Components that do not help are reported as not helping; the P4 specification was NOT changed after seeing these results.
+
+## Amendment A8 (2026-12-23, written BEFORE running the seed replication)
+Purpose: check that the headline (P4 vs P2T/P2R/P3/P0T at K=2%, scorer lgbm) is not an artefact of scorer seed 0.
+Design: reuse already-trained scorer seeds 1 and 2 (no retraining, no tuning, same splits, costs, bootstrap).
+Limits stated in advance: this varies only the scorer's random seed; data, splits and cost assumptions are identical,
+so it does NOT test generalisation to new data or new time periods (that needs BAF or another dataset).
+Decision rule: a headline result "replicates" if the sign of P4 - baseline is unchanged and the 95% block-bootstrap CI
+excludes 0 in the same cells as seed 0; any cell whose sign flips is reported as non-replicating. No new policies are added.
+Output: results/seed_replication_{track}.csv (not used to select anything).

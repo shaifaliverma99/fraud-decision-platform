@@ -88,3 +88,11 @@ Definition: (TPR+TNR)/2 on the test split at the threshold maximising val balanc
 Scorers: lgbm (mean over 3 seeds) and lr_balanced (1 seed). Intervals: 95% percentile, 1000 time-block bootstrap replicates
 (blocks = decision windows), threshold held fixed, so intervals cover test sampling only, not threshold-selection or training variance.
 No decisions or claims depend on it. Output: results/balanced_accuracy.csv.
+
+## Amendment A8b (2026-12-23) - correction of A8 before any conclusion was relied on
+A8's first execution contained two errors, found while auditing reproducibility: (1) the script used LightGBM on both tracks, but the
+primary scorer on ULB (best mean validation AP, the rule used for the headline) is XGBoost; (2) it was first run with the system Python
+rather than the project .venv, whose package versions differ and give slightly different numbers. The ULB "does not replicate" statement
+made from that first run was therefore invalid and was withdrawn. The script now selects the primary scorer by the headline rule and
+recomputes seed 0, asserting that it reproduces results/decision_headline_<track>.csv exactly (it does, max difference 0.0 on both tracks).
+Seeds 1 and 2 are unadjusted for multiplicity; seed 0 with Holm remains the primary analysis.

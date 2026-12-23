@@ -198,6 +198,18 @@ card = json.load(open("models/model_card.json")); macro("serveModel", tex(card["
 if pathlib.Path(R / "latency.json").exists():
     lj = json.load(open(R / "latency.json")); [macro("lat" + "".join(w.capitalize() for w in k.replace("_ms", "").replace("_per_s", "PerS").split("_")), f(v, 1)) for k, v in lj.items()]
 
+# ---------- seed replication (A8), counts derived from CSVs
+rep = {t: pd.read_csv(R / f"seed_replication_{t}.csv") for t in ("ieee", "ulb_dedup_nt")}
+for t, tag in (("ieee", "Ieee"), ("ulb_dedup_nt", "Ulb")):
+    r = rep[t]; h = pd.read_csv(R / f"decision_headline_{t}.csv"); h = h[(h.K == 0.02) & h.b.isin(["P2T", "P2R", "P3", "P0T"])]
+    key = lambda d, o: (d, o); r = r.assign(pos=r["diff"] > 0, sig=(r.lo > 0) | (r.hi < 0)); macro(f"rep{tag}Cells", len(r))
+    macro(f"rep{tag}SigPos", int((r.pos & r.sig).sum()))
+    p2 = r[r.other == "P2T"]; macro(f"rep{tag}PTwoTCells", len(p2)); macro(f"rep{tag}PTwoTFlip", int((~p2.pos).sum())); macro(f"rep{tag}PTwoTSigPos", int((p2.pos & p2.sig).sum()))
+    ot = r[r.other.isin(["P2R", "P3"])]; macro(f"rep{tag}OtherPos", int(ot.pos.sum())); macro(f"rep{tag}OtherCells", len(ot)); macro(f"rep{tag}OtherSigPos", int((ot.pos & ot.sig).sum()))
+macro("nTests", __import__("re").search(r"(\d+) passed", open("docs/test_results.txt").read()).group(1))
+from src.data import prep as _prep
+_D = _prep.build("ulb_dedup_nt", tuple(cfg["splits"])); macro("ulbValSpanH", f((_D["val"]["t"].max() - _D["val"]["t"].min()) / 3600, 1))
+_Di = _prep.build("ieee", tuple(cfg["splits"])); macro("nFeatIeee", len(_Di["features"]))
 # ---------- post-hoc balanced accuracy (Amendment A9)
 if pathlib.Path(R / "balanced_accuracy.csv").exists():
     ba = pd.read_csv(R / "balanced_accuracy.csv"); L = [r"\begin{tabular}{llrcr}", r"\toprule", r"Dataset & Scorer & Seeds & Balanced acc. [95\% CI] & Test frauds \\", r"\midrule"]

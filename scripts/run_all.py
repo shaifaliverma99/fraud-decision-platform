@@ -9,6 +9,7 @@ STAGES = {
     "baselines": [[PY, "scripts/stage_baselines.py", t] for t in TRACKS] + [[PY, "scripts/stage_leakage.py"]],
     "decision": [[PY, "-W", "error::FutureWarning", "scripts/stage_decision.py", t] for t in ("ulb_dedup_nt", "ieee")],
     "ablations": [[PY, "scripts/stage_analysis.py", t] for t in ("ulb_dedup_nt", "ieee")],   # calibration, drift, evasion (ablations of P4 are inside `decision`)
+    "extras": [[PY, "scripts/stage_seed_replication.py", t] for t in ("ieee", "ulb_dedup_nt")] + [[PY, "scripts/stage_balacc.py"]],   # A8 seed replication, A9 post-hoc balanced accuracy
     "export": [[PY, "scripts/stage_export.py"]],
     "paper": [[PY, "paper/make_assets.py"]],
 }

@@ -13,11 +13,11 @@ Research code for an M.Tech dissertation study. Question: given any fixed fraud 
 - Ablation: the uncertainty gate lowers savings on IEEE-CIS; calibration helps robustness to badly calibrated scorers but costs a little for well-calibrated ones.
 - Costs (friction 5% of amount, review cost 2) are assumed; delay is simulated (fixed Δ); the scorer is frozen.
 - Docker / compose / Render manifests are provided but were **not built** here (no container runtime); only the application itself was run and tested.
-- The two 2026 references were read at abstract level only; several classical references are cited from memory (see comments in `paper/refs.bib`).
+- The two 2026 references were read at abstract level only; bibliographic metadata was web-checked on 2026-12-23 where noted in `paper/refs.bib`; page ranges that could not be confirmed are omitted and need a manual check before camera-ready.
 
 ## Layout
 `src/` data, scorers, decision policies, metrics · `scripts/` pipeline stages (`run_all.py`) · `app/` FastAPI service and dashboard (`/dashboard/`) ·
-`tests/` 22 pytest tests (10 need the locally built sample bank `models/samples.json`, which is not distributed: run `make export`) (`docs/test_results.txt`) · `results/` every CSV/JSON · `models/` serving artifacts (joblib: only load files you trust) · `paper/` LaTeX + figure/table generator.
+`tests/` 31 pytest tests (10 need the locally built sample bank `models/samples.json`, which is not distributed: run `make export`) (`docs/test_results.txt`) · `results/` every CSV/JSON · `models/` serving artifacts (joblib: only load files you trust) · `paper/` LaTeX + figure/table generator.
 
 ## Reproduce
 ```bash

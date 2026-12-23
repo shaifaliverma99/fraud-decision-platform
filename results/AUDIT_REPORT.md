@@ -29,7 +29,7 @@ The script now guards against this class of error with the seed-0 reproduction a
 
 ## Not done / open
 - BAF not evaluated (file never reached this environment); no fairness results. Paper scopes claims to IEEE-CIS and ULB.
-- Author names/affiliations are anonymised placeholders; IEEE copyright form not signed.
+- Authors added (2026-12-23). Still to do by the authors: ORCID iDs if wanted, IEEE copyright form.
 - Page ranges for dalpozzolo2018, elkan2001, zadrozny2002 and the two 2026 references (abstract-level only) need a manual check.
 - Docker build/compose, Postgres and Render deployment were not run (no runtime / account access here).
 - Scope limits: costs assumed, delay simulated, ULB test set has 74 frauds, replication varies scorer seed only.

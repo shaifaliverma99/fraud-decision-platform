@@ -198,6 +198,11 @@ card = json.load(open("models/model_card.json")); macro("serveModel", tex(card["
 if pathlib.Path(R / "latency.json").exists():
     lj = json.load(open(R / "latency.json")); [macro("lat" + "".join(w.capitalize() for w in k.replace("_ms", "").replace("_per_s", "PerS").split("_")), f(v, 1)) for k, v in lj.items()]
 
+# ---------- post-hoc balanced accuracy (Amendment A9)
+if pathlib.Path(R / "balanced_accuracy.csv").exists():
+    ba = pd.read_csv(R / "balanced_accuracy.csv"); L = [r"\begin{tabular}{llrcr}", r"\toprule", r"Dataset & Scorer & Seeds & Balanced acc. [95\% CI] & Test frauds \\", r"\midrule"]
+    for _, r in ba.iterrows(): L.append(f"{'IEEE-CIS' if r.track == 'ieee' else 'ULB (dedup)'} & {tex(r.scorer)} & {int(r.n_seeds)} & {f(r.bal_acc)} [{f(r.lo)}, {f(r.hi)}] & {int(r.n_fraud):,} \\\\")
+    L += [r"\bottomrule", r"\end{tabular}"]; (OUT / "tab_balacc.tex").write_text("\n".join(L))
 DIG = dict(zip("0123456789", ["Zero", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine"]))
 sane = lambda k: "".join(DIG.get(c, c) for c in k)
 (OUT / "numbers.tex").write_text("\n".join(f"\\newcommand{{\\{sane(k)}}}{{{v}}}" for k, v in sorted(NUM.items())) + "\n"); print(len(NUM), "macros;", len(list((OUT / 'figures').glob('*.pdf'))), "figures")

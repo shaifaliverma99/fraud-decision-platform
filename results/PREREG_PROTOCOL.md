@@ -81,3 +81,10 @@ so it does NOT test generalisation to new data or new time periods (that needs B
 Decision rule: a headline result "replicates" if the sign of P4 - baseline is unchanged and the 95% block-bootstrap CI
 excludes 0 in the same cells as seed 0; any cell whose sign flips is reported as non-replicating. No new policies are added.
 Output: results/seed_replication_{track}.csv (not used to select anything).
+
+## Amendment A9 (2026-12-23, written BEFORE computing intervals) - POST-HOC metric
+Balanced accuracy was requested after results were known; it is therefore a post-hoc, descriptive metric, not a tested hypothesis.
+Definition: (TPR+TNR)/2 on the test split at the threshold maximising val balanced accuracy (Youden's J), fixed before touching test.
+Scorers: lgbm (mean over 3 seeds) and lr_balanced (1 seed). Intervals: 95% percentile, 1000 time-block bootstrap replicates
+(blocks = decision windows), threshold held fixed, so intervals cover test sampling only, not threshold-selection or training variance.
+No decisions or claims depend on it. Output: results/balanced_accuracy.csv.

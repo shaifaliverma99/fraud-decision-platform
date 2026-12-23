@@ -5,7 +5,7 @@ from src.data import prep
 from src.decision import policies as P
 from src.eval import metrics as M
 cfg = yaml.safe_load(open("configs/default.yaml")); track = sys.argv[1]
-dkey = "ieee" if track == "ieee" else "ulb"; dc = cfg["delay"][dkey]
+dkey = {"ieee": "ieee", "baf": "baf"}.get(track, "ulb"); dc = cfg["delay"][dkey]
 FP, CR = cfg["cost"]["fp_frac"], cfg["cost"]["review_cost"]; K_LIST = cfg["capacity_K"]; K0 = 0.02
 MAIN = ["P0", "P0R", "P0T", "P2", "P2R", "P2T", "P1R", "P3", "P4"]; ABL = ["P4_nocal", "P4_nogate", "P4_static", "P4_naive", "P4_oracle"]
 D = prep.build(track, tuple(cfg["splits"])); va, te = D["val"], D["test"]

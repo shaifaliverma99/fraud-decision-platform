@@ -8,7 +8,7 @@ Research code for an M.Tech dissertation study. Question: given any fixed fraud 
 
 ## Status / honest caveats
 - Datasets run: **IEEE-CIS** (OpenML 46858 mirror) and **ULB** (with raw / exact-dedup / time-agnostic-dedup tracks).
-- **BAF (NeurIPS 2022) was NOT run**: no Kaggle credentials and no open mirror found. `src/data/baf.py` is tested on a schema fixture only; no BAF or fairness numbers exist. Drop-in: put `Base.csv` in `data/raw/baf/` and run `make run-baf` (checks the file hash you supply; extending `prep.TRACKS` is still required).
+- **BAF (NeurIPS 2022) was run on the real Base.csv** (SHA-256 verified against the supplied hash; data not redistributed, CC BY-NC-SA 4.0): `make run-baf`. Month-level split, synthetic sub-month batches and a fixed assumed loss (PREREG A10). Result: P4 is significantly *worse* than the simple rolling baseline P2R at every delay; descriptive subgroup gaps in `results/fairness_baf*.csv`. Costs are not monetary.
 - ULB test set has 74-75 frauds: wide intervals. On ULB the proposed layer is not significantly better than the strongest cost-aware baseline after Holm correction.
 - Ablation: the uncertainty gate lowers savings on IEEE-CIS; calibration helps robustness to badly calibrated scorers but costs a little for well-calibrated ones.
 - Costs (friction 5% of amount, review cost 2) are assumed; delay is simulated (fixed Δ); the scorer is frozen.
@@ -17,7 +17,7 @@ Research code for an M.Tech dissertation study. Question: given any fixed fraud 
 
 ## Layout
 `src/` data, scorers, decision policies, metrics · `scripts/` pipeline stages (`run_all.py`) · `app/` FastAPI service and dashboard (`/dashboard/`) ·
-`tests/` 31 pytest tests (10 need the locally built sample bank `models/samples.json`, which is not distributed: run `make export`) (`docs/test_results.txt`) · `results/` every CSV/JSON · `models/` serving artifacts (joblib: only load files you trust) · `paper/` LaTeX + figure/table generator.
+`tests/` 32 pytest tests (10 need the locally built sample bank `models/samples.json`, which is not distributed: run `make export`) (`docs/test_results.txt`) · `results/` every CSV/JSON · `models/` serving artifacts (joblib: only load files you trust) · `paper/` LaTeX + figure/table generator.
 
 ## Reproduce
 ```bash

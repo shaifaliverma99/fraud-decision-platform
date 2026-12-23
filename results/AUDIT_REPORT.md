@@ -28,9 +28,17 @@ The script now guards against this class of error with the seed-0 reproduction a
 - Bibliography: metadata verified by web search for 11 of 13 cited entries (pages/DOI omitted where unconfirmed).
 
 ## Not done / open
-- BAF not evaluated (file never reached this environment); no fairness results. Paper scopes claims to IEEE-CIS and ULB.
+- (resolved 2026-12-23) BAF was obtained by anonymous Kaggle download (hash matched the supplied value) and evaluated; see section below.
 - Authors added (2026-12-23). Still to do by the authors: ORCID iDs if wanted, IEEE copyright form.
 - Page ranges for dalpozzolo2018, elkan2001, zadrozny2002 and the two 2026 references (abstract-level only) need a manual check.
 - Docker build/compose, Postgres and Render deployment were not run (no runtime / account access here).
 - Scope limits: costs assumed, delay simulated, ULB test set has 74 frauds, replication varies scorer seed only.
 - Environment sensitivity: results differ slightly between the system Python (numpy 1.26, sklearn 1.6) and the project .venv (numpy 2.5, sklearn 1.10); all reported numbers use the .venv.
+
+## BAF run and found issues (2026-12-23)
+- Result: P4 is significantly worse than P2R at every delay on BAF (-15.7k to -10.9k, Holm p<=0.012; 6/6 seed-1/2 cells negative with CI<0); beats P3; ties P2T at delay 1 month.
+  The apparent +46k vs P2T at delay 2 months is a cold-start artefact (post-cold-start +2.9k). P0T is degenerate at delay >=1.
+  The paper's abstract, contributions, results, limitations and conclusion were rewritten: the P4 advantage is dataset-specific.
+- Wording error fixed: the paper said Holm correction was applied over 32 comparisons across datasets; the code applies it per dataset (families of 16/16/12).
+- Descriptive BAF fairness gaps (age FPR ratio ~0.29) are reported without any fairness claim.
+- Still open: BAF Variants I-V not used; evasion not run on BAF; Docker/Render unverified; reference page ranges to check manually.

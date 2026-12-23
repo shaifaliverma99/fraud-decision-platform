@@ -78,7 +78,7 @@ H = pd.concat([pd.read_csv(R / f"decision_headline_{t}.csv").assign(ds=DS[t][0])
 lines = [r"\begin{tabular}{lrlrrrr}", r"\toprule Dataset & $\Delta$ & P4 $-$ & Diff & 95\% CI & $p$ & $p_{\rm Holm}$ \\ \midrule"]
 for _, r in Hk.iterrows(): lines.append(f"{r.ds} & {int(r.delay)} & {r.b} & {money(r['diff'])} & [{money(r.lo)}, {money(r.hi)}] & {r.p:.3f} & {r.p_holm:.3f} \\\\")
 lines += [r"\bottomrule", r"\end{tabular}"]; (OUT / "tab_headline.tex").write_text("\n".join(lines))
-macro("nHeadline", len(Hk)); macro("nHeadlineSig", int((Hk.p_holm < 0.05).sum()))
+macro("nFamily", len(Hk) // 2); macro("nHeadline", len(Hk)); macro("nHeadlineSig", int((Hk.p_holm < 0.05).sum()))
 for nm, k in (("Ieee", "IEEE-CIS"), ("Ulb", "ULB (dedup)")):
     for b in ("P2T", "P2R", "P3"):
         x = Hk[(Hk.ds == k) & (Hk.b == b)]; macro(f"sig{nm}{b}", int((x.p_holm < .05).sum())); macro(f"n{nm}{b}", len(x)); macro(f"minDiff{nm}{b}", money(x["diff"].min())); macro(f"maxDiff{nm}{b}", money(x["diff"].max()))
@@ -210,6 +210,47 @@ macro("nTests", __import__("re").search(r"(\d+) passed", open("docs/test_results
 from src.data import prep as _prep
 _D = _prep.build("ulb_dedup_nt", tuple(cfg["splits"])); macro("ulbValSpanH", f((_D["val"]["t"].max() - _D["val"]["t"].min()) / 3600, 1))
 _Di = _prep.build("ieee", tuple(cfg["splits"])); macro("nFeatIeee", len(_Di["features"]))
+# ---------- BAF (Amendment A10): self-contained tables and macros, all from results/*_baf*.csv|json|npz
+BD = cfg["delay"]["baf"]; bb = pd.read_csv(R / "baselines_baf.csv"); bbest = bb.groupby("model").val_ap.mean().idxmax(); macro("bafBest", tex(bbest))
+from src.data import baf as _baf
+_bp, _bc = _baf.splits(_baf.load()); _raw = pd.concat(_bp.values())
+macro("bafRows", f"{len(_raw):,}"); macro("bafFrauds", f"{int(_raw[_baf.LABEL].sum()):,}"); macro("bafRate", f(100 * _raw[_baf.LABEL].mean(), 2)); macro("bafSha", common.sha256("data/raw/baf/Base.csv")[:16])
+for k in ("train", "val", "test"): macro(f"baf{k.capitalize()}N", f"{len(_bp[k]):,}"); macro(f"baf{k.capitalize()}F", f"{int(_bp[k][_baf.LABEL].sum()):,}"); macro(f"baf{k.capitalize()}Rate", f(100 * _bp[k][_baf.LABEL].mean(), 2))
+g = bb.groupby("model").agg(val=("val_ap", "mean"), ap=("test_ap", "mean"), sd=("test_ap", "std"), auc=("test_auroc", "mean"), r5=("test_rec_fpr5", "mean"), n=("seed", "size")).sort_values("val", ascending=False)
+L = [r"\begin{tabular}{lrrrrr}", r"\toprule Scorer & Seeds & Val AUPRC & Test AUPRC & AUROC & Recall@5\%FPR \\ \midrule"]
+for m, r in g.iterrows(): L.append(f"{tex(m)} & {int(r.n)} & {f(r.val)} & {f(r.ap)} & {f(r.auc)} & {f(r.r5)} \\\\")
+L += [r"\bottomrule", r"\end{tabular}"]; (OUT / "tab_baf_scorers.tex").write_text("\n".join(L))
+bh = pd.read_csv(R / "decision_headline_baf.csv"); bh = bh[bh.K == 0.02]; bm = pd.read_csv(R / "decision_main_baf.csv"); bw = np.load(R / "decision_windows_baf.npz")
+cold = bm[(bm.K == 0.02) & (bm.scorer == bbest) & (bm.policy == "P4")].set_index("delay").cold_windows
+L = [r"\begin{tabular}{rlrcrr}", r"\toprule $\Delta$ (mo.) & Baseline & P4 $-$ baseline [95\% CI] & Holm $p$ & after cold start & cold windows \\ \midrule"]
+for dl in BD["grid"]:
+    for o in ["P2T", "P2R", "P3", "P0T"]:
+        r = bh[(bh.delay == dl) & (bh.b == o)].iloc[0]; nc = int(cold[dl]); post = (bw[f"d{dl}_K0.02_P4"] - bw[f"d{dl}_K0.02_{o}"])[nc:].sum()
+        L.append(f"{dl} & {o} & {money(r['diff'])} [{money(r.lo)}, {money(r.hi)}] & {r.p_holm:.3f} & {money(post)} & {nc} \\\\")
+    L.append(r"\midrule")
+L[-1] = r"\bottomrule"; L.append(r"\end{tabular}"); (OUT / "tab_baf_headline.tex").write_text("\n".join(L))
+for o, tg in (("P2R", "PTwoR"), ("P2T", "PTwoT"), ("P3", "PThree"), ("P0T", "PZeroT")):
+    d_ = bh[bh.b == o]["diff"]; macro(f"bafMin{tg}", money(d_.min())); macro(f"bafMax{tg}", money(d_.max())); macro(f"bafSig{tg}", int((bh[bh.b == o].p_holm < 0.05).sum())); macro(f"bafSigPos{tg}", int(((bh[bh.b == o].p_holm < 0.05) & (bh[bh.b == o]["diff"] > 0)).sum()))
+macro("bafNDelays", len(BD["grid"])); macro("bafNWin", int(bm.n_windows.iloc[0])); macro("bafColdTwo", int(cold[BD["grid"][2]])); macro("bafColdOne", int(cold[BD["grid"][1]]))
+nc2 = int(cold[BD["grid"][2]]); macro("bafPostColdPTwoT", money((bw["d2_K0.02_P4"] - bw["d2_K0.02_P2T"])[nc2:].sum())); macro("bafFirstMonthPTwoT", money(bw["d2_K0.02_P2T"][:nc2].sum())); macro("bafFirstMonthPFour", money(bw["d2_K0.02_P4"][:nc2].sum()))
+macro("bafPostColdPTwoR", money((bw["d2_K0.02_P4"] - bw["d2_K0.02_P2R"])[nc2:].sum()))
+mid = BD["grid"][1]; w_ = bm[(bm.K == 0.02) & (bm.delay == mid)].pivot(index="scorer", columns="policy", values="net_savings"); macro("bafBeatsBestScorers", f"{int((w_.P4 > w_[['P2T', 'P2R']].max(axis=1)).sum())}/{len(w_)}"); macro("bafBeatsP2TScorers", f"{int((w_.P4 > w_.P2T).sum())}/{len(w_)}")
+q = bm[(bm.K == 0.02) & (bm.delay == mid) & (bm.scorer == bbest)].set_index("policy"); macro("bafApfPFour", f(q.loc["P4", "alerts_per_true_fraud"], 1)); macro("bafApfPTwoR", f(q.loc["P2R", "alerts_per_true_fraud"], 1)); macro("bafApfPTwoT", f(q.loc["P2T", "alerts_per_true_fraud"], 1)); macro("bafCaughtPFour", f"{int(q.loc['P4', 'fraud_caught']):,}"); macro("bafCaughtPTwoR", f"{int(q.loc['P2R', 'fraud_caught']):,}"); macro("bafFraudsTest", f"{int(q.loc['P4', 'frauds']):,}"); macro("bafSavPZeroT", money(q.loc["P0T", "net_savings"]))
+for v, tg in (("P4_nogate", "NoGate"), ("P4_nocal", "NoCal"), ("P4_naive", "Naive"), ("P4_static", "Static")): macro(f"bafAbl{tg}", money(bh[(bh.b == v) & (bh.delay == mid)]["diff"].iloc[0])); macro(f"bafAbl{tg}Lo", money(bh[(bh.b == v) & (bh.delay == mid)].lo.iloc[0])); macro(f"bafAbl{tg}Hi", money(bh[(bh.b == v) & (bh.delay == mid)].hi.iloc[0]))
+rb = pd.read_csv(R / "seed_replication_baf.csv"); r2 = rb[rb.other == "P2R"]; macro("bafRepP2RNegSig", int(((r2["diff"] < 0) & (r2.hi < 0)).sum())); macro("bafRepP2RCells", len(r2)); r3 = rb[rb.other == "P2T"]; macro("bafRepP2TCells", len(r3)); macro("bafRepP2TPos", int((r3["diff"] > 0).sum()))
+cs = pd.read_csv(R / "cost_sensitivity_baf.csv").pivot_table(index=["fp_frac", "review_cost"], columns="policy", values="net_savings"); macro("bafCostP2T", f"{int((cs.P4 > cs.P2T).sum())}/{len(cs)}"); macro("bafCostP2R", f"{int((cs.P4 > cs.P2R).sum())}/{len(cs)}")
+dj = json.load(open(R / "drift_corr_baf.json")); dd = pd.read_csv(R / "drift_baf.csv"); macro("bafRhoScore", f(dj["psi_score"]["rho"], 2)); macro("bafPScore", f(dj["psi_score"]["p"], 3)); macro("bafNWinDrift", dj["psi_score"]["n_windows"]); macro("bafMaxPsi", f(dd.psi_score.max(), 3)); macro("bafMaxPsiFeat", f(dd.psi_feat_mean.max(), 3))
+macro("nFamilyBaf", int(bh[bh.b.isin(["P2T", "P2R", "P3", "P0T"])].shape[0])); fr = pd.read_csv(R / "fairness_baf.csv"); fq = pd.read_csv(R / "fairness_baf_ratio.csv")
+for at, tg in (("age", "Age"), ("income", "Income"), ("employment", "Emp")):
+    for me, mt in (("score@5%FPR", "Score"), ("P2T", "PTwoT"), ("P4", "PFour")):
+        r = fq[(fq.attribute == at) & (fq.method == me)].iloc[0]; macro(f"baf{tg}Ratio{mt}", f(r.fpr_min_over_max, 2)); macro(f"baf{tg}Ratio{mt}Lo", f(r.lo, 2)); macro(f"baf{tg}Ratio{mt}Hi", f(r.hi, 2))
+L = [r"\begin{tabular}{llrrcc}", r"\toprule Attribute & Group & Test rows & Frauds & TPR [95\% CI] & FPR [95\% CI] \\ \midrule"]
+for at in ("age", "income", "employment"):
+    for grp in sorted(fr[(fr.attribute == at)].group.unique()):
+        t_ = fr[(fr.attribute == at) & (fr.group == grp) & (fr.method == "score@5%FPR") & (fr.metric == "tpr")].iloc[0]; fp_ = fr[(fr.attribute == at) & (fr.group == grp) & (fr.method == "score@5%FPR") & (fr.metric == "fpr")].iloc[0]
+        L.append(f"{at} & {tex(grp).replace('>=', r'$\\geq$').replace('<', r'$<$')} & {int(t_.n):,} & {int(t_.n_fraud):,} & {f(t_.value)} [{f(t_.lo)}, {f(t_.hi)}] & {f(fp_.value, 4)} [{f(fp_.lo, 4)}, {f(fp_.hi, 4)}] \\\\")
+    L.append(r"\midrule")
+L[-1] = r"\bottomrule"; L.append(r"\end{tabular}"); (OUT / "tab_baf_fair.tex").write_text("\n".join(L).replace("$\\\\geq$", "$\\geq$"))
 # ---------- post-hoc balanced accuracy (Amendment A9)
 if pathlib.Path(R / "balanced_accuracy.csv").exists():
     ba = pd.read_csv(R / "balanced_accuracy.csv"); L = [r"\begin{tabular}{llrcr}", r"\toprule", r"Dataset & Scorer & Seeds & Balanced acc. [95\% CI] & Test frauds \\", r"\midrule"]

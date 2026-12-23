@@ -96,3 +96,34 @@ rather than the project .venv, whose package versions differ and give slightly d
 made from that first run was therefore invalid and was withdrawn. The script now selects the primary scorer by the headline rule and
 recomputes seed 0, asserting that it reproduces results/decision_headline_<track>.csv exactly (it does, max difference 0.0 on both tracks).
 Seeds 1 and 2 are unadjusted for multiplicity; seed 0 with Holm remains the primary analysis.
+
+## Amendment A10 (2026-12-23) - BAF protocol, written AFTER profiling Base.csv (counts only) and BEFORE fitting any model
+Data: Kaggle `sgpjesus/bank-account-fraud-dataset-neurips-2022`, Base.csv, downloaded anonymously 2026-12-23; SHA-256
+7bf10a37ce07e72e14c1b09e5efee3d27261baff4facc7da767b0474dcf9b809 equals the user-supplied hash. 1,000,000 rows, 11,029 frauds (1.10%),
+0 duplicate rows, 0 nulls (missing values are coded -1 in 8 columns and kept as-is). Licence CC BY-NC-SA 4.0 (non-commercial research use).
+Only base-file counts (per-month size and prevalence, dtypes) were inspected before this amendment; no model was trained.
+- Split by `month`: train 0-2, validation 3, test 4-7 (as in Sec. 2; per-month prevalence checked, no change needed). Test = 452,025 rows.
+- Time resolution: the file has no sub-month time and `days_since_request` is not application time. Rows are therefore put in a seeded random
+  order within each month and cut into 20 equal batches per month; these batches define synthetic decision windows (capacity K per batch,
+  bootstrap blocks). Delay is in months: Delta in {0,1,2}. Delta=0 means labels of earlier batches are known; Delta=1,2 are real month-scale delays.
+  Sub-month time is synthetic and is stated as a limitation. With 4 test months the temporal replication is limited.
+- Amount: BAF has none. Every application is assigned a fixed assumed loss a=100 (arbitrary units; comparable to the IEEE-CIS mean amount),
+  phi=0.05, c_R=2, K=2%; sensitivity over the existing cost grid. Savings are therefore NOT monetary results.
+- Scorers, seeds, hyper-parameters, policies, ablations, bootstrap and Holm family (P4 vs P0T/P2T/P2R/P3 x 3 delays, K=2%) are the same as for the
+  other datasets; primary scorer = best mean validation AUPRC. Seed 0 headline plus seeds 1,2 replication under the A8b rule (seed 0 reproduced).
+  Features exclude fraud_bool and month; protected attributes (customer_age, employment_status, income) remain features, as in the BAF reference setup.
+- Metrics: AUPRC, AUROC, recall at 5% FPR (BAF standard), ECE, Brier, net savings, alerts per caught fraud.
+- Fairness (descriptive, no hypothesis test claimed): threshold chosen on validation for 5% overall FPR, applied to test. Groups: age <50 vs >=50,
+  income <0.5 vs >=0.5, employment_status categories with >=1,000 test rows. Report per-group TPR and FPR, min/max FPR ratio (predictive equality),
+  and for P4 vs P2T at K=2% the share of legitimate applicants blocked or sent to review per group. Intervals: time-batch bootstrap (1000 reps).
+- Decision rule: BAF results are reported whatever they show, including nulls or reversals; nothing is tuned on test.
+
+## Amendment A11 (2026-12-23) - written AFTER the BAF results were seen; everything below is post hoc or a correction
+1. Holm family (correction of wording, not of computation): the code has always applied Holm within each dataset's family (16 comparisons for
+   IEEE-CIS and for ULB: P4 vs P0T/P2T/P2R/P3 x 4 delays at K=2%; 12 for BAF), which is why the smallest attainable adjusted p is 16/1001=0.016
+   (IEEE-CIS, ULB) and 12/1001=0.012 (BAF). Earlier paper text said "32 comparisons across two datasets"; the paper now states the per-dataset families.
+2. BAF outcome as observed (not selected): P4 is significantly worse than P2R at all three delays; the A10 decision rule (report whatever it shows) applies.
+3. Post-hoc diagnostics, reported as descriptive only: (a) cold-start handling differs between policies (P4/P2R/P0R fall back to top-K review; P2T/P0T fall back
+   to approve-all), which creates apparent gains for P4 over P2T/P0T when many windows are cold (BAF, delay 2 months: 21 of 80 windows); the paper reports the
+   post-cold-start difference alongside. (b) P0T is degenerate at delay >=1 month on BAF (no matured label at deployment). No policy was changed in response.
+4. Evasion stress test was not run on BAF (no amount feature). Fairness analysis is descriptive; no mitigation or test is claimed.

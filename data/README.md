@@ -8,8 +8,9 @@
 - Exact duplicate rows: 1,081 (19 fraud). 928 test rows equal a train row in every feature except `Time`; dropping rows duplicated ignoring `Time` removes 9,144 rows (19 fraud) and brings cross-split matches to 0.
 - Full numbers: `results/data_audit_ulb.json` (`python scripts/audit_data.py ulb`).
 
-## BAF (primary) - NOT YET DOWNLOADED
-Loader `src/data/baf.py` written from the published schema, untested on real data. Needs Kaggle credentials. Split config train 0-2 / val 3 / test 4-7 pending per-month prevalence check.
+## BAF - downloaded and used (PREREG A10)
+Kaggle `sgpjesus/bank-account-fraud-dataset-neurips-2022`, `Base.csv` (213,427,735 bytes; SHA-256 7bf10a37ce07e72e14c1b09e5efee3d27261baff4facc7da767b0474dcf9b809, equal to the hash supplied by the user). 1,000,000 rows, 11,029 frauds, months 0-7, CC BY-NC-SA 4.0 (non-commercial; not redistributed, listed in .gitignore).
+Split: train months 0-2 / val 3 / test 4-7. No sub-month time (synthetic seeded batches) and no amount (fixed assumed loss 100). See `src/data/baf.py`.
 
 ## IEEE-CIS - NOT YET DOWNLOADED
 Loader `src/data/ieee.py` as above. Cutoffs to be recorded here after download.

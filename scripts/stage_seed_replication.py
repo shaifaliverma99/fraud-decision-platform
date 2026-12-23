@@ -5,7 +5,7 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
 from src.data import prep
 from src.decision import policies as P
 cfg = yaml.safe_load(open("configs/default.yaml")); track = sys.argv[1]
-dc = cfg["delay"]["ieee" if track == "ieee" else "ulb"]; FP, CR, K = cfg["cost"]["fp_frac"], cfg["cost"]["review_cost"], 0.02
+dc = cfg["delay"][{"ieee": "ieee", "baf": "baf"}.get(track, "ulb")]; FP, CR, K = cfg["cost"]["fp_frac"], cfg["cost"]["review_cost"], 0.02
 best = pd.read_csv(f"results/baselines_{track}.csv").groupby("model").val_ap.mean().sort_values(ascending=False).index[0]; print("primary scorer:", best)
 D = prep.build(track, tuple(cfg["splits"])); va, te = D["val"], D["test"]; OTHERS = ["P2T", "P2R", "P3", "P0T"]; rows = []
 for seed in (0, 1, 2):

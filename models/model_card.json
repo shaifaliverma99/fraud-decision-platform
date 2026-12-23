@@ -23,7 +23,7 @@
   "intended_use": "research/education demonstration; NOT validated for production decisions",
   "limitations": [
     "public anonymised benchmark data (OpenML mirror of the Kaggle IEEE-CIS train set), not the deployer's own transactions",
-    "no BAF/fairness evaluation executed",
+    "BAF was evaluated separately in the paper (not with this served model); the served model is IEEE-CIS only, and BAF subgroup gaps are descriptive only",
     "costs are assumed, not observed",
     "delay simulated"
   ],

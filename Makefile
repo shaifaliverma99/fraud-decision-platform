@@ -16,5 +16,5 @@ serve:       ; uvicorn app.main:app --reload
 export:      ; $(PY) scripts/run_all.py --stage export
 paper-assets:; $(PY) scripts/run_all.py --stage paper
 pdf:         ; cd paper && pdflatex -interaction=nonstopmode main.tex && bibtex main && pdflatex -interaction=nonstopmode main.tex && pdflatex -interaction=nonstopmode main.tex
-# Drop-in BAF run: place Base.csv (+ Variant I..V.csv) from Kaggle (CC BY-NC-SA 4.0) in data/raw/baf/ first.
+# BAF run: needs Base.csv from Kaggle (CC BY-NC-SA 4.0) in data/raw/baf/; verifies its hash, then runs every BAF stage.
 run-baf:     ; $(PY) scripts/run_baf.py

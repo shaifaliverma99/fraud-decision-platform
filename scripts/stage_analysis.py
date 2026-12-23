@@ -8,7 +8,7 @@ from src.data import prep
 from src.decision import policies as P
 from src.models import scorers as S
 from src.eval import metrics as M
-cfg = yaml.safe_load(open("configs/default.yaml")); track = sys.argv[1]; dkey = "ieee" if track == "ieee" else "ulb"; dc = cfg["delay"][dkey]
+cfg = yaml.safe_load(open("configs/default.yaml")); track = sys.argv[1]; dkey = {"ieee": "ieee", "baf": "baf"}.get(track, "ulb"); dc = cfg["delay"][dkey]
 D = prep.build(track, tuple(cfg["splits"])); tr, va, te = D["train"], D["val"], D["test"]
 base = pd.read_csv(f"results/baselines_{track}.csv"); best = base.groupby("model").val_ap.mean().idxmax()
 
@@ -38,6 +38,7 @@ dr = pd.DataFrame(d); dr.to_csv(f"results/drift_{track}.csv", index=False)
 rho = {k: spearmanr(dr[k], dr["ap"]) for k in ("psi_score", "psi_feat_mean")}
 json.dump({k: dict(rho=float(v[0]), p=float(v[1]), n_windows=len(dr)) for k, v in rho.items()}, open(f"results/drift_corr_{track}.json", "w"), indent=2)
 
+if dkey == "baf": print("evasion skipped: BAF has no transaction-amount feature (A10)"); sys.exit(0)
 # ---- evasion stress tests (random perturbations of FRAUD rows only; weaker than an adaptive attacker)
 (sv, st0), model = S.fit_predict(best, tr["X"], tr["y"], [va["X"], te["X"]], cfg["seed"], cfg["threads"])
 amt_col = D["features"].index("TransactionAmt" if dkey == "ieee" else "Amount"); sd = tr["X"].std(0); mid = dc["grid"][2]; ev = []
